@@ -9,7 +9,7 @@ export default class TopMenu extends React.Component {
 
     constructor(props) {
         super(props);
-	}
+    }
 
     render() {
         return (
@@ -29,6 +29,10 @@ export default class TopMenu extends React.Component {
 
                     <div data-tip={"Submit JSON"} className="reset-btn menu-item" onClick={this.props.onClickSubmitHandler}>
                         <span className="i material-icons">add</span> Submit
+                    </div>
+
+                    <div data-tip={"View Relationships"} className="reset-btn menu-item" onClick={this.props.onClickShowRelationshipMenuHandler}>
+                        <span className="i material-icons">lan</span> Connect
                     </div>
 
                     <Tooltip />

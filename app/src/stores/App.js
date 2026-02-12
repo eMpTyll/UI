@@ -58,6 +58,7 @@ const SPEC_VERSION = "2.1";
 export default class App {
 
     @observable showDetails = false;
+    @observable showRelationshipMenu = false;
     @observable showJSON = false;
     @observable showJSONPaste = false;
     @observable showRelPicker = false;
@@ -178,7 +179,7 @@ export default class App {
             this.bundle.objects.map(object => {
                 if (relationship.x_reverse) {
                     if (object.id === relationship.target_ref) {
-                        if (typeof(type) === "string") {
+                        if (typeof (type) === "string") {
                             object[key] = relationship.source_ref;
                             updateNode(key, relationship.source_ref);
                         } else if (Array.isArray(type)) {
@@ -191,7 +192,7 @@ export default class App {
                             key.map(k => {
                                 for (let item in object) {
                                     if (item === k) {
-                                        if (typeof(object[k]) === "string") {
+                                        if (typeof (object[k]) === "string") {
                                             object[k] = relationship.target_ref;
                                         } else if (Array.isArray(object[k])) {
                                             object[k].push(relationship.target_ref);
@@ -202,7 +203,7 @@ export default class App {
                                 }
                             });
                         } else {
-                            if (typeof(type) === "string") {
+                            if (typeof (type) === "string") {
                                 object[key] = relationship.target_ref;
                             } else if (Array.isArray(type)) {
                                 object[key].push(relationship.target_ref);
@@ -688,6 +689,49 @@ export default class App {
         this.showRelPicker = false;
 
         return relationship;
+    }
+
+    createDemonstrationRelationship(sourceType, relationshipType, targetType, subTarget) {
+        // 1. Create Source Node
+        let sourceNode = _cloneDeep(this.getNodeByType(sourceType));
+        if (!sourceNode.id) { // Should check if we got a valid object
+            // fallback or error
+        }
+        sourceNode.id = this.generateNodeID(sourceNode.prefix);
+
+        // 2. Create Target Node
+        let tType = subTarget ? subTarget : targetType;
+        let targetNode = _cloneDeep(this.getNodeByType(tType));
+        targetNode.id = this.generateNodeID(targetNode.prefix);
+
+        // 3. Find Relationship Definition
+        let relDef;
+        if (sourceNode.relationships) {
+            relDef = sourceNode.relationships.find(r =>
+                r.type === relationshipType &&
+                r.target === targetType &&
+                (subTarget ? r['sub-target'] === subTarget : !r['sub-target'])
+            );
+        }
+
+        if (!relDef) {
+            console.warn("Could not find definition for relationship", sourceType, relationshipType, targetType);
+            return null;
+        }
+
+        // 4. Persist Nodes
+        this.persistNode(sourceNode);
+        this.persistNode(targetNode);
+
+        // 5. Create and Persist Relationship
+        let rel = this.makeRelationship(sourceNode, targetNode, relDef);
+
+        if (rel) {
+            this.edges.push(rel);
+            this.addRelationshipToBundle(rel);
+        }
+
+        return { sourceNode, targetNode, relationship: rel };
     }
 
     createRelationshipFromPaste(key, node, id) {

@@ -5,6 +5,7 @@ import PropTypes from "prop-types";
 import moment from "moment";
 import Menu from "./menus/Menu";
 import TopMenu from "./menus/TopMenu";
+import RelationshipMenu from "./menus/RelationshipMenu";
 import Node from "./Node";
 import LeaderLine from "leader-line";
 import Details from "./Details";
@@ -69,6 +70,9 @@ export default class Canvas extends React.Component {
         this.onClickDeleteHandler = this.onClickDeleteHandler.bind(this);
         this.onClickSubmitHandler = this.onClickSubmitHandler.bind(this);
         this.onClickHideSubmissionErrorHandler = this.onClickHideSubmissionErrorHandler.bind(this);
+        this.onClickShowRelationshipMenuHandler = this.onClickShowRelationshipMenuHandler.bind(this);
+        this.onClickHideRelationshipMenuHandler = this.onClickHideRelationshipMenuHandler.bind(this);
+        this.onAddRelationshipHandler = this.onAddRelationshipHandler.bind(this);
     }
 
     componentWillUnmount() {
@@ -106,13 +110,13 @@ export default class Canvas extends React.Component {
         const canvas = document.getElementById("canvas");
         const node = document.getElementById(id);
         const calculate = (min, max) => {
-            return Math.random() * ((max-100) - min) + min;
+            return Math.random() * ((max - 100) - min) + min;
         };
         const bounds = {
-            top: canvas.offsetTop+50,
-            bottom: (canvas.offsetTop-50) + canvas.clientHeight,
-            left: canvas.offsetLeft+50,
-            right: (canvas.offsetLeft-50) + canvas.clientWidth
+            top: canvas.offsetTop + 50,
+            bottom: (canvas.offsetTop - 50) + canvas.clientHeight,
+            left: canvas.offsetLeft + 50,
+            right: (canvas.offsetLeft - 50) + canvas.clientWidth
         };
 
         if (node) {
@@ -142,8 +146,8 @@ export default class Canvas extends React.Component {
                 node.style.left = `${calculate(bounds.left, bounds.right)}px`;
                 node.style.top = `${calculate(bounds.top, bounds.bottom)}px`;
             } else {
-                node.style.left = `${clientX+50}px`;
-                node.style.top = `${clientY-50}px`;
+                node.style.left = `${clientX + 50}px`;
+                node.style.top = `${clientY - 50}px`;
             }
         }
     }
@@ -270,6 +274,33 @@ export default class Canvas extends React.Component {
         this.store.showRelPicker = false;
     }
 
+    onClickShowRelationshipMenuHandler() {
+        this.store.showRelationshipMenu = true;
+    }
+
+    onClickHideRelationshipMenuHandler() {
+        this.store.showRelationshipMenu = false;
+    }
+
+    onAddRelationshipHandler(sourceType, relationshipType, targetType, subTarget) {
+        const result = this.store.createDemonstrationRelationship(sourceType, relationshipType, targetType, subTarget);
+
+        if (result) {
+            this.store.showGrowl = true;
+            this.store.growlMessage = `Created ${sourceType} -> ${relationshipType} -> ${subTarget || targetType}`;
+
+            setTimeout(() => {
+                this.transition(result.sourceNode.id, false, true);
+                this.transition(result.targetNode.id, false, true);
+                this.drawEdge(result.relationship);
+            }, 200);
+
+        } else {
+            this.store.showGrowl = true;
+            this.store.growlMessage = `Failed to create relationship`;
+        }
+    }
+
     onDragStartHandler(event) {
         let node = JSON.parse(event.dataTransfer.getData("node"));
         this.store.dragging = node;
@@ -335,7 +366,7 @@ export default class Canvas extends React.Component {
     clearAllCSSBorderCls() {
         var nodes = document.getElementsByClassName("node");
 
-        for (let i=0; i<nodes.length; i++) {
+        for (let i = 0; i < nodes.length; i++) {
             if (
                 nodes[i].classList.contains("ok-border") ||
                 nodes[i].classList.contains("noway-border")
@@ -392,12 +423,13 @@ export default class Canvas extends React.Component {
 
             let labelProps = LeaderLine.pathLabel(
                 persisted.relationship_type, {
-                    color: '#484d59',
-                    outlineColor: '#484d59',
-                    fontWeight: '1px',
-                    letterSpacing: '2px',
-                    lineOffset: '13px'
-                }
+                color: '#000000',
+                outlineColor: '',
+                fontFamily: 'Verdana, sans-serif',
+                fontWeight: 'bold',
+                fontSize: '16px',
+                lineOffset: '18px'
+            }
             );
 
             line.setOptions({
@@ -430,75 +462,82 @@ export default class Canvas extends React.Component {
                 onDragOver={this.onDragOverHandler}
                 onDrop={this.onDropHandler}>
 
-                    {
-                        nodes.map(n => {
-                            return <Node key={n.id}
-                                        n={n}
-                                        failedRelationship={this.store.failedRelationship}
-                                        resetBorders={this.resetBorders}
-                                        onClickHandler={this.onClickHandler}
-                                        onDragStartHandler={this.onDragStartHandler}
-                                        onDragEndHandler={this.onDragEndHandler}
-                                        onDragOverNodeHandler={this.onDragOverNodeHandler}
-                                        onDropOnNodeHandler={this.onDropOnNodeHandler} />
-                        })
-                    }
+                {
+                    nodes.map(n => {
+                        return <Node key={n.id}
+                            n={n}
+                            failedRelationship={this.store.failedRelationship}
+                            resetBorders={this.resetBorders}
+                            onClickHandler={this.onClickHandler}
+                            onDragStartHandler={this.onDragStartHandler}
+                            onDragEndHandler={this.onDragEndHandler}
+                            onDragOverNodeHandler={this.onDragOverNodeHandler}
+                            onDropOnNodeHandler={this.onDropOnNodeHandler} />
+                    })
+                }
 
-                    <TopMenu onClickShowJsonHandler={this.onClickShowJsonHandler}
-                        onClickShowJsonPasteHandler={this.onClickShowJsonPasteHandler}
-                        onClickHideJsonHandler={this.onClickHideJsonHandler}
-                        onClickResetHandler={this.onClickResetHandler}
-                        onClickSubmitHandler={this.onClickSubmitHandler} />
+                <TopMenu onClickShowJsonHandler={this.onClickShowJsonHandler}
+                    onClickShowJsonPasteHandler={this.onClickShowJsonPasteHandler}
+                    onClickHideJsonHandler={this.onClickHideJsonHandler}
+                    onClickResetHandler={this.onClickResetHandler}
+                    onClickSubmitHandler={this.onClickSubmitHandler}
+                    onClickShowRelationshipMenuHandler={this.onClickShowRelationshipMenuHandler} />
 
-                    <Menu
-                        objects={this.store.objects}
-                        onDragStartHandler={this.onDragStartHandler}
-                        generateNodeID={this.generateNodeID} />
+                <Menu
+                    objects={this.store.objects}
+                    onDragStartHandler={this.onDragStartHandler}
+                    generateNodeID={this.generateNodeID} />
 
-                    <Details show={this.store.showDetails}
-                        node={this.store.selected}
-                        onClickHideHandler={this.onClickHideDetailsHandler}
-                        onChangeNodeHandler={this.onChangeNodeHandler}
-                        onChangeDateHandler={this.onChangeDateHandler}
-                        onClickArrayHandler={this.onClickArrayHandler}
-                        onChangeSliderHandler={this.onChangeSliderHandler}
-                        onChangeCSVHandler={this.onChangeCSVHandler}
-                        onClickBooleanHandler={this.onClickBooleanHandler}
-                        onChangePhaseHandler={this.onChangePhaseHandler}
-                        onClickRemovePhaseHander={this.onClickRemovePhaseHander}
-                        onClickAddObjectHandler={this.onClickAddObjectHandler}
-                        onChangeERHandler={this.onChangeERHandler}
-                        onClickDeletePropertyHandler={this.onClickDeletePropertyHandler}
-                        onChangeGenericObjectHandler={this.onChangeGenericObjectHandler}
-                        onClickAddGenericObjectHandler={this.onClickAddGenericObjectHandler}
-                        onClickDeleteGenericObjectHandler={this.onClickDeleteGenericObjectHandler}
-                        onClickAddTextHandler={this.onClickAddTextHandler}
-                        onClickDeleteHandler={this.onClickDeleteHandler} />
+                <Details show={this.store.showDetails}
+                    node={this.store.selected}
+                    onClickHideHandler={this.onClickHideDetailsHandler}
+                    onChangeNodeHandler={this.onChangeNodeHandler}
+                    onChangeDateHandler={this.onChangeDateHandler}
+                    onClickArrayHandler={this.onClickArrayHandler}
+                    onChangeSliderHandler={this.onChangeSliderHandler}
+                    onChangeCSVHandler={this.onChangeCSVHandler}
+                    onClickBooleanHandler={this.onClickBooleanHandler}
+                    onChangePhaseHandler={this.onChangePhaseHandler}
+                    onClickRemovePhaseHander={this.onClickRemovePhaseHander}
+                    onClickAddObjectHandler={this.onClickAddObjectHandler}
+                    onChangeERHandler={this.onChangeERHandler}
+                    onClickDeletePropertyHandler={this.onClickDeletePropertyHandler}
+                    onChangeGenericObjectHandler={this.onChangeGenericObjectHandler}
+                    onClickAddGenericObjectHandler={this.onClickAddGenericObjectHandler}
+                    onClickDeleteGenericObjectHandler={this.onClickDeleteGenericObjectHandler}
+                    onClickAddTextHandler={this.onClickAddTextHandler}
+                    onClickDeleteHandler={this.onClickDeleteHandler} />
 
-                    <JsonViewer show={this.store.showJSON}
-                        json={this.store.bundle}
-                        onClickHideHandler={this.onClickHideJsonHandler}
-                        onClickShowGrowlHandler={this.onClickShowGrowlHandler} />
+                <JsonViewer show={this.store.showJSON}
+                    json={this.store.bundle}
+                    onClickHideHandler={this.onClickHideJsonHandler}
+                    onClickShowGrowlHandler={this.onClickShowGrowlHandler} />
 
-                    <JsonPaste show={this.store.showJSONPaste}
-                        json={this.store.pasteBundle}
-                        onClickHideHandler={this.onClickHideJsonPasteHandler}
-                        onChangeJSONPasteHandler={this.onChangeJSONPasteHandler}
-                        onClickJSONPasteHandler={this.onClickJSONPasteHandler}
-                        value={this.store.pasteBundle} />
+                <JsonPaste show={this.store.showJSONPaste}
+                    json={this.store.pasteBundle}
+                    onClickHideHandler={this.onClickHideJsonPasteHandler}
+                    onChangeJSONPasteHandler={this.onChangeJSONPasteHandler}
+                    onClickJSONPasteHandler={this.onClickJSONPasteHandler}
+                    value={this.store.pasteBundle} />
 
-                    <RelationshipPicker show={this.store.showRelPicker}
-                        relationships={this.store.relationships}
-                        onClickHideHandler={this.onClickHideRelPickerHandler}
-                        onClickSelectRelHandler={this.onClickSelectRelHandler} />
+                <RelationshipPicker show={this.store.showRelPicker}
+                    relationships={this.store.relationships}
+                    onClickHideHandler={this.onClickHideRelPickerHandler}
+                    onClickSelectRelHandler={this.onClickSelectRelHandler} />
 
-                    <Growl message={this.store.growlMessage}
-                        show={this.store.showGrowl}
-                        timer={this.onMessageTimerHandler} />
+                <Growl message={this.store.growlMessage}
+                    show={this.store.showGrowl}
+                    timer={this.onMessageTimerHandler} />
 
-                    <SubmissionError error={this.store.failedCollection}
-                        show={this.store.showSubmissionError}
-                        onClickHideHandler={this.onClickHideSubmissionErrorHandler} />
+                <SubmissionError error={this.store.failedCollection}
+                    show={this.store.showSubmissionError}
+                    onClickHideHandler={this.onClickHideSubmissionErrorHandler} />
+
+                <RelationshipMenu
+                    objects={this.store.objects}
+                    show={this.store.showRelationshipMenu}
+                    onClickHideHandler={this.onClickHideRelationshipMenuHandler}
+                    onAddRelationship={this.onAddRelationshipHandler} />
             </div>
         )
     }

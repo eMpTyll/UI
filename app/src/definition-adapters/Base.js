@@ -46,7 +46,7 @@ export class Base {
                     def = "";
                     break;
                 case "dts":
-                    def = moment().format();
+                    def = moment().utc().format('YYYY-MM-DD[T]HH:mm:ss.SSS[Z]');
                     break;
                 case "integer":
                     def = 0;
@@ -74,11 +74,27 @@ export class Base {
         if (def.allOf) {
             def.allOf.map(item => {
                 if (item.hasOwnProperty("properties")) {
-                    defProps = item.properties;
+                    defProps = deepmerge(defProps, item.properties);
                 }
             });
         } else {
             defProps = def.properties;
+        }
+
+        if (def.oneOf) {
+            def.oneOf.map(item => {
+                if (item.hasOwnProperty("properties")) {
+                    defProps = deepmerge(defProps, item.properties);
+                }
+            });
+        }
+
+        if (def.anyOf) {
+            def.anyOf.map(item => {
+                if (item.hasOwnProperty("properties")) {
+                    defProps = deepmerge(defProps, item.properties);
+                }
+            });
         }
 
         if (def.required) {

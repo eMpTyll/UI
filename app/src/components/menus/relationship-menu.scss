@@ -1,0 +1,82 @@
+@import '../../defaults';
+
+.relationship-menu {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 20px;
+    font-family: 'Roboto', sans-serif;
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+
+        h2 {
+            margin: 0;
+            color: #333;
+            font-weight: 300;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            color: #999;
+            &:hover {
+                color: #333;
+            }
+        }
+    }
+
+    .search-bar {
+        margin-bottom: 15px;
+        
+        .search-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box; 
+            
+            &:focus {
+                outline: none;
+                border-color: #888;
+            }
+        }
+    }
+
+    .relationship-content {
+        flex: 1;
+        overflow-y: auto;
+        
+        .relationship-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+
+            th {
+                text-align: left;
+                padding: 12px 8px;
+                background-color: #f8f9fa;
+                border-bottom: 2px solid #dee2e6;
+                color: #495057;
+                font-weight: 500;
+                position: sticky;
+                top: 0;
+            }
+
+            td {
+                padding: 10px 8px;
+                border-bottom: 1px solid #dee2e6;
+                color: #212529;
+            }
+
+            tr:hover {
+                background-color: #f2f2f2;
+            }
+        }
+    }
+}
